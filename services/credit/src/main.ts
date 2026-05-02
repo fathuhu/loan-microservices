@@ -1,4 +1,4 @@
-import { createKafkaClient } from '../../libs/kafka/src/kafka.provider';
+import { createKafkaClient } from '../../../libs/kafka/src/kafka.provider';
 
 async function bootstrap() {
   const kafka = createKafkaClient([process.env.KAFKA_BROKER || 'kafka:9092']);
@@ -9,7 +9,7 @@ async function bootstrap() {
   await consumer.subscribe({ topic: 'kyc.completed', fromBeginning: false });
   console.log('Credit service subscribed to kyc.completed');
   await consumer.run({
-    eachMessage: async ({ message }) => {
+    eachMessage: async ({ message }: any) => {
       const payload = JSON.parse(message.value.toString());
       console.log('Credit received kyc.completed:', payload.applicationId);
       // fake credit scoring

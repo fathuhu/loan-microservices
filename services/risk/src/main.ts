@@ -1,4 +1,4 @@
-import { createKafkaClient } from '../../libs/kafka/src/kafka.provider';
+import { createKafkaClient } from '../../../libs/kafka/src/kafka.provider';
 
 async function bootstrap() {
   const kafka = createKafkaClient([process.env.KAFKA_BROKER || 'kafka:9092']);
@@ -9,7 +9,7 @@ async function bootstrap() {
   await consumer.subscribe({ topic: 'credit.checked', fromBeginning: false });
   console.log('Risk service subscribed to credit.checked');
   await consumer.run({
-    eachMessage: async ({ message }) => {
+    eachMessage: async ({ message }: any) => {
       const payload = JSON.parse(message.value.toString());
       console.log('Risk received credit.checked:', payload.applicationId);
       // simple risk rule based on score

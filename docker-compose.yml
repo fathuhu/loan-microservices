@@ -1,4 +1,3 @@
-version: "3.8"
 networks:
   app-network:
 services:
@@ -21,6 +20,8 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     ports: ["9092:9092"]
     networks:
       - app-network
@@ -34,6 +35,8 @@ services:
     ports: ["5432:5432"]
     volumes:
       - pg_loan_core_data:/var/lib/postgresql/data
+    networks:
+      - app-network
 
   pg_kyc:
     image: postgres:15
@@ -44,6 +47,8 @@ services:
     ports: ["5433:5432"]
     volumes:
       - pg_kyc_data:/var/lib/postgresql/data
+    networks:
+      - app-network
 
   # Application services
   loan-core:
@@ -54,33 +59,58 @@ services:
       - PG_LOAN_HOST=pg_loan_core
     ports:
       - "3001:3000"
+    restart: unless-stopped
+    networks:
+      - app-network
 
   kyc:
-    build: ./services/kyc
+    build:
+      context: .
+      dockerfile: ./services/kyc/Dockerfile
     depends_on: [kafka]
     environment:
       - KAFKA_BROKER=kafka:9092
+    restart: unless-stopped
+    networks:
+      - app-network
 
   credit:
-    build: ./services/credit
+    build:
+      context: .
+      dockerfile: ./services/credit/Dockerfile
     depends_on: [kafka]
     environment:
       - KAFKA_BROKER=kafka:9092
+    restart: unless-stopped
+    networks:
+      - app-network
 
   risk:
-    build: ./services/risk
+    build:
+      context: .
+      dockerfile: ./services/risk/Dockerfile
     depends_on: [kafka]
     environment:
       - KAFKA_BROKER=kafka:9092
+    restart: unless-stopped
+    networks:
+      - app-network
 
   blacklist:
-    build: ./services/blacklist
+    build:
+      context: .
+      dockerfile: ./services/blacklist/Dockerfile
     depends_on: [kafka]
     environment:
       - KAFKA_BROKER=kafka:9092
+    restart: unless-stopped
+    networks:
+      - app-network
 
-  audit: 
-    image: loan-microservices-audit:latest 
+  audit:
+    build:
+      context: .
+      dockerfile: ./services/audit/Dockerfile
     depends_on: [kafka]
     environment:
       - KAFKA_BROKER=kafka:9092
@@ -88,9 +118,10 @@ services:
     volumes:
       - ./audit_logs:/app/audit_logs
     ports:
-    - "3010:3010"
+      - "3010:3010"
+    restart: unless-stopped
     networks:
-      - app-network 
+      - app-network
 
   api-gateway:
     build: ./services/api-gateway
@@ -98,7 +129,7 @@ services:
       - loan-core
       - audit
     environment:
-      - LOAN_CORE_URL=http://loan-core:3000
+      - LOAN_CORE_SERVERS=http://loan-core:3000
       - AUDIT_URL=http://audit:3010
     ports:
       - "3000:3000"

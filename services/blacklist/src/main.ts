@@ -1,4 +1,4 @@
-import { createKafkaClient } from '../../libs/kafka/src/kafka.provider';
+import { createKafkaClient } from '../../../libs/kafka/src/kafka.provider';
 
 function isBlacklisted(userId: string) {
   if (!userId) return false;
@@ -15,7 +15,7 @@ async function bootstrap() {
   await consumer.subscribe({ topic: 'risk.checked', fromBeginning: false });
   console.log('Blacklist service subscribed to risk.checked');
   await consumer.run({
-    eachMessage: async ({ message }) => {
+    eachMessage: async ({ message }: any) => {
       const payload = JSON.parse(message.value.toString());
       console.log('Blacklist checking', payload.applicationId, payload.userId);
       const blacklisted = isBlacklisted(payload.userId);

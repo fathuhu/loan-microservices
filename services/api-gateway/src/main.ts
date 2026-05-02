@@ -102,6 +102,39 @@ app.post('/api/loans/apply', async (req: Request, res: Response) => {
 });
 
 // ==============================
+// GATEWAY STATUS (ALL INSTANCES)
+// ==============================
+app.get('/api/status', async (_req, res) => {
+  const checks = await Promise.all(
+    LOAN_CORE_SERVERS.map(async (url) => {
+      try {
+        const r = await axios.get(url + '/loans/health', { timeout: 2000 });
+        return { url, status: 'up', detail: r.data };
+      } catch {
+        return { url, status: 'down', detail: null };
+      }
+    })
+  );
+
+  let auditStatus: any = 'down';
+  try {
+    const r = await axios.get(AUDIT_URL + '/health', { timeout: 2000 });
+    auditStatus = { status: 'up', detail: r.data };
+  } catch {
+    auditStatus = { status: 'down', detail: null };
+  }
+
+  res.json({
+    gateway: 'up',
+    timestamp: new Date().toISOString(),
+    services: {
+      loanCore: checks,
+      audit: auditStatus,
+    },
+  });
+});
+
+// ==============================
 // AUDIT SERVICE (NO LB)
 // ==============================
 app.get('/api/audit/:id', async (req, res) => {

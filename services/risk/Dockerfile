@@ -1,6 +1,16 @@
 FROM node:18-alpine
+
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+
 COPY . .
-CMD ["node", "dist/main.js"]
+
+# Install root-level deps so libs/ can resolve kafkajs
+RUN npm install
+
+WORKDIR /app/services/risk
+
+RUN npm install
+
+RUN npm run build
+
+CMD ["node", "dist/services/risk/src/main.js"]
